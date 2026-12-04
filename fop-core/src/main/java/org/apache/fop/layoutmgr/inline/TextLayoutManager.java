@@ -47,6 +47,7 @@ import org.apache.fop.layoutmgr.KnuthSequence;
 import org.apache.fop.layoutmgr.LayoutContext;
 import org.apache.fop.layoutmgr.LeafPosition;
 import org.apache.fop.layoutmgr.ListElement;
+import org.apache.fop.layoutmgr.NonLeafPosition;
 import org.apache.fop.layoutmgr.Position;
 import org.apache.fop.layoutmgr.PositionIterator;
 import org.apache.fop.layoutmgr.TraitSetter;
@@ -1031,9 +1032,10 @@ public class TextLayoutManager extends LeafNodeLayoutManager {
         ListIterator oldListIterator = oldList.listIterator();
         KnuthElement knuthElement = (KnuthElement) oldListIterator.next();
         Position pos = knuthElement.getPosition();
-        Position innerPosition = pos.getPosition(depth);
-        assert (innerPosition instanceof LeafPosition);
-        LeafPosition leafPos = (LeafPosition) innerPosition;
+        LeafPosition leafPos = leafPositionBelow(pos.getPosition(depth));
+        if (leafPos == null) {
+            return oldList;
+        }
         int index = leafPos.getLeafPos();
         //element could refer to '-1' position, for non-collapsed spaces (?)
         if (index > -1) {
@@ -1061,6 +1063,24 @@ public class TextLayoutManager extends LeafNodeLayoutManager {
             }
         }
         return oldList;
+    }
+
+    /**
+     * Nested inline positions can wrap this manager's leaf position more
+     * deeply than the depth handed down by the enclosing inline managers
+     * (a zero-width space ending an emphasized run inside white-space
+     * "pre"); the leaf is followed down, or there is none to space.
+     * @param position the position found at the caller's depth
+     * @return the leaf position belonging to this manager, or null
+     */
+    private LeafPosition leafPositionBelow(Position position) {
+        while (position instanceof NonLeafPosition) {
+            position = ((NonLeafPosition) position).getPosition();
+        }
+        if (position instanceof LeafPosition && position.getLM() == this) {
+            return (LeafPosition) position;
+        }
+        return null;
     }
 
     /** {@inheritDoc} */
