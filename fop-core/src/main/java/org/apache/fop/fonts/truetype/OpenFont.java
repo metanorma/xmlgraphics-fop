@@ -886,6 +886,78 @@ public abstract class OpenFont {
 
     protected abstract void initializeFont(FontFileReader in) throws IOException;
 
+    /**
+     * Read the OpenType "name" table, filling the full name, family names and
+     * related metadata from its records.
+     *
+     * @throws IOException In case of an I/O problem
+     */
+    protected void readNameFromNameTable() throws IOException {
+        seekTab(fontFile, OFTableName.NAME, 2);
+        int i = fontFile.getCurrentPos();
+        int n = fontFile.readTTFUShort();
+        int j = fontFile.readTTFUShort() + i - 2;
+        i += 2 * 2;
+
+        while (n-- > 0) {
+            // getLogger().debug("Iteration: " + n);
+            fontFile.seekSet(i);
+            final int platformID = fontFile.readTTFUShort();
+            final int encodingID = fontFile.readTTFUShort();
+            final int languageID = fontFile.readTTFUShort();
+
+            int k = fontFile.readTTFUShort();
+            int l = fontFile.readTTFUShort();
+
+            if (((platformID == 1 || platformID == 3)
+                    && (encodingID == 0 || encodingID == 1))) {
+                fontFile.seekSet(j + fontFile.readTTFUShort());
+                String txt;
+                if (platformID == 3) {
+                    txt = fontFile.readTTFString(l, encodingID);
+                } else {
+                    txt = fontFile.readTTFString(l);
+                }
+
+                if (log.isDebugEnabled()) {
+                    log.debug(platformID + " "
+                            + encodingID + " "
+                            + languageID + " "
+                            + k + " " + txt);
+                }
+                switch (k) {
+                case 0:
+                    if (notice.length() == 0) {
+                        notice = txt;
+                    }
+                    break;
+                case 1: //Font Family Name
+                case 16: //Preferred Family
+                    familyNames.add(txt);
+                    break;
+                case 2:
+                    if (subFamilyName.length() == 0) {
+                        subFamilyName = txt;
+                    }
+                    break;
+                case 4:
+                    if (fullName.length() == 0 || (platformID == 3 && languageID == 1033)) {
+                        fullName = txt;
+                    }
+                    break;
+                case 6:
+                    if (postScriptName.length() == 0) {
+                        postScriptName = txt;
+                    }
+                    break;
+                default:
+                    break;
+                }
+            }
+            i += 6 * 2;
+        }
+    }
+
     protected void handleCharacterSpacing(FontFileReader in) throws IOException {
         // Read advanced typographic tables.
         if (useAdvanced) {

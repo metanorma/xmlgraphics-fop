@@ -114,6 +114,11 @@ public class OFFontLoader extends FontLoader {
         try {
             FontFileReader reader = new FontFileReader(in);
             String header = readHeader(reader);
+            FontFileReader faceReader = TTCFontFile.extractCFFFace(reader, ttcFontName);
+            if (faceReader != null) {
+                reader = faceReader;
+                header = readHeader(reader);
+            }
             boolean isCFF = header.equals("OTTO");
             OpenFont otf = (isCFF) ? new OTFFile(useKerning, useAdvanced) : new TTFFile(useKerning, useAdvanced);
             boolean supported = otf.readFont(reader, header, ttcFontName);

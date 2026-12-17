@@ -33,6 +33,7 @@ import org.apache.fontbox.cff.CFFParser;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
 
 import org.apache.fop.apps.io.InternalResourceResolver;
+import org.apache.fop.fonts.truetype.TTCFontFile;
 import org.apache.fop.fonts.type1.PFBData;
 import org.apache.fop.fonts.type1.PFBParser;
 import org.apache.fop.fonts.type1.Type1SubsetFile;
@@ -56,7 +57,12 @@ public class CFFToType1Font extends MultiByteFont {
     }
 
     private List<InputStream> convertOTFToType1(InputStream in) throws IOException {
-        CFFFont f = new CFFParser().parse(new RandomAccessReadBuffer(IOUtils.toByteArray(in))).get(0);
+        byte[] fontData = IOUtils.toByteArray(in);
+        byte[] faceData = TTCFontFile.extractCFFFace(fontData, getTTCName());
+        if (faceData != null) {
+            fontData = faceData;
+        }
+        CFFFont f = new CFFParser().parse(new RandomAccessReadBuffer(fontData)).get(0);
         List<InputStream> fonts = new ArrayList<InputStream>();
         Map<Integer, Integer> glyphs = cidSet.getGlyphs();
         int i = 0;

@@ -98,6 +98,17 @@ public class OTFFile extends OpenFont {
 
 
     @Override
+    public boolean readFont(FontFileReader in, String header, String name) throws IOException {
+        if ("ttcf".equals(header)) {
+            FontFileReader faceReader = TTCFontFile.extractCFFFace(in, name);
+            if (faceReader != null) {
+                return super.readFont(faceReader, "OTTO", name);
+            }
+        }
+        return super.readFont(in, header, name);
+    }
+
+    @Override
     protected void initializeFont(FontFileReader in) throws IOException {
         fontFile = in;
         fontFile.seekSet(0);
@@ -107,12 +118,18 @@ public class OTFFile extends OpenFont {
     }
 
     protected void readName() throws IOException {
-        Object familyName = fileFont.getTopDict().get("FamilyName");
-        if (familyName != null && !familyName.equals("")) {
-            familyNames.add(familyName.toString());
-            fullName = familyName.toString();
-        } else {
-            fullName = fileFont.getName();
+        if (dirTabs.get(OFTableName.NAME) != null) {
+            readNameFromNameTable();
+        }
+        if (fullName.length() == 0) {
+            Object familyName = fileFont.getTopDict().get("FamilyName");
+            if (familyName != null && !familyName.equals("")) {
+                fullName = familyName.toString();
+            } else {
+                fullName = fileFont.getName();
+            }
+        }
+        if (familyNames.isEmpty()) {
             familyNames.add(fullName);
         }
     }

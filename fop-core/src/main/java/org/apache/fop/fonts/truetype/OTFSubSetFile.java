@@ -137,6 +137,11 @@ public class OTFSubSetFile extends OTFSubSetWriter {
     void readFont(FontFileReader in, String embeddedName, MultiByteFont mbFont,
             Map<Integer, Integer> usedGlyphs) throws IOException {
         this.mbFont = mbFont;
+        FontFileReader faceReader = TTCFontFile.extractCFFFace(in,
+                mbFont == null ? null : mbFont.getTTCName());
+        if (faceReader != null) {
+            in = faceReader;
+        }
         fontFile = in;
         this.embeddedName = embeddedName;
         initializeFont(in);
