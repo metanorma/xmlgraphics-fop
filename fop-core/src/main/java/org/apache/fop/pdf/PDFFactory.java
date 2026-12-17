@@ -63,6 +63,7 @@ import org.apache.fop.fonts.Typeface;
 import org.apache.fop.fonts.truetype.FontFileReader;
 import org.apache.fop.fonts.truetype.OFFontLoader;
 import org.apache.fop.fonts.truetype.OTFSubSetFile;
+import org.apache.fop.fonts.truetype.TTCFontFile;
 import org.apache.fop.fonts.truetype.TTFSubSetFile;
 import org.apache.fop.fonts.type1.PFBData;
 import org.apache.fop.fonts.type1.PFBParser;
@@ -1401,6 +1402,10 @@ public class PDFFactory {
             if (desc.getFontType() == FontType.TYPE0) {
                 MultiByteFont mbfont = (MultiByteFont) font;
                 FontFileReader reader = new FontFileReader(in);
+                FontFileReader faceReader = TTCFontFile.extractCFFFace(reader, mbfont.getTTCName());
+                if (faceReader != null) {
+                    reader = faceReader;
+                }
                 byte[] fontBytes;
                 String header = OFFontLoader.readHeader(reader);
                 boolean isCFF = mbfont.isOTFFile();
@@ -1430,19 +1435,32 @@ public class PDFFactory {
                     ((PDFT1Stream) embeddedFont).setData(pfb);
                 }
             } else if (desc.getFontType() == FontType.TYPE1C) {
+                MultiByteFont mbfont = (MultiByteFont) font;
+                FontFileReader reader = new FontFileReader(in);
+                FontFileReader faceReader = TTCFontFile.extractCFFFace(reader, mbfont.getTTCName());
+                if (faceReader != null) {
+                    reader = faceReader;
+                }
                 if (font.getEmbeddingMode() == EmbeddingMode.SUBSET) {
-                    FontFileReader reader = new FontFileReader(in);
                     String header = OFFontLoader.readHeader(reader);
-                    byte[] fontBytes = getFontSubsetBytes(reader, (MultiByteFont) font, header, fontPrefix, desc, true);
+                    byte[] fontBytes = getFontSubsetBytes(reader, mbfont, header, fontPrefix, desc, true);
                     embeddedFont = getFontStream(font, fontBytes, true);
                 } else {
-                    byte[] file = IOUtils.toByteArray(in);
+                    byte[] file = reader.getAllBytes();
                     PDFCFFStream embeddedFont2 = new PDFCFFStream("Type1C");
                     embeddedFont2.setData(file);
                     return embeddedFont2;
                 }
             } else if (desc.getFontType() == FontType.CIDTYPE0) {
-                byte[] file = IOUtils.toByteArray(in);
+                FontFileReader reader = new FontFileReader(in);
+                if (font instanceof MultiByteFont) {
+                    FontFileReader faceReader = TTCFontFile.extractCFFFace(reader,
+                            ((MultiByteFont) font).getTTCName());
+                    if (faceReader != null) {
+                        reader = faceReader;
+                    }
+                }
+                byte[] file = reader.getAllBytes();
                 PDFCFFStream embeddedFont2 = new PDFCFFStream("CIDFontType0C");
                 embeddedFont2.setData(file);
                 return embeddedFont2;

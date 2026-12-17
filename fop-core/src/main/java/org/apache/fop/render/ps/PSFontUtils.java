@@ -65,6 +65,7 @@ import org.apache.fop.fonts.truetype.OFFontLoader;
 import org.apache.fop.fonts.truetype.OTFFile;
 import org.apache.fop.fonts.truetype.OTFSubSetFile;
 import org.apache.fop.fonts.truetype.OpenFont.PostScriptVersion;
+import org.apache.fop.fonts.truetype.TTCFontFile;
 import org.apache.fop.fonts.truetype.TTFFile;
 import org.apache.fop.fonts.truetype.TTFOutputStream;
 import org.apache.fop.fonts.truetype.TTFSubSetFile;
@@ -527,6 +528,10 @@ public class PSFontUtils extends org.apache.xmlgraphics.ps.PSFontUtils {
     private static void embedType2CFF(PSGenerator gen,
             MultiByteFont font, InputStream fontStream) throws IOException {
         FontFileReader reader = new FontFileReader(fontStream);
+        FontFileReader faceReader = TTCFontFile.extractCFFFace(reader, font.getTTCName());
+        if (faceReader != null) {
+            reader = faceReader;
+        }
         String psName;
         CFFDataReader cffReader = new CFFDataReader(reader);
         if (cffReader.getFDSelect() != null) {
